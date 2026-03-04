@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clip-Path Generator — Visual Shape Builder</title>
+    <meta
+      name="description"
+      content="Generate CSS clip-path polygon dengan UI interaktif."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://unpkg.com/lucide@latest" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --bg: #1e1e24;
+        --card: #2b2b36;
+        --text: #f5f5f7;
+        --dim: #9ba3b5;
+        --line: #444455;
+        --brand: #ff2a54;
+        --font: "Outfit", sans-serif;
+        --mono: "JetBrains Mono", monospace;
+      }
+      body {
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        padding: 16px 24px;
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .badge {
+        font-family: var(--mono);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 600;
+        color: #fff;
+        background: var(--brand);
+        padding: 2px 8px;
+        border-radius: 12px;
+      }
+      .brand h1 {
+        font-size: 18px;
+        font-weight: 600;
+      }
+
+      .main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 300px 1fr 350px;
+        min-height: 0;
+      }
+      @media (max-width: 1024px) {
+        .main {
+          grid-template-columns: 250px 1fr 1fr;
+        }
+      }
+      @media (max-width: 800px) {
+        .main {
+          display: flex;
+          flex-direction: column;
+          overflow-y: auto;
+        }
+      }
+
+      .panel {
+        background: var(--card);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        overflow-y: auto;
+      }
+      .p-left {
+        border-right: 1px solid var(--line);
+      }
+      .p-right {
+        border-left: 1px solid var(--line);
+        background: #18181d;
+      }
+
+      .p-title {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--dim);
+        margin-bottom: 8px;
+      }
+
+      .preset-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .preset-btn {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        color: var(--text);
+        padding: 8px;
+        border-radius: 6px;
+        font-family: var(--font);
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+      }
+      .preset-btn:hover {
+        border-color: var(--brand);
+      }
+      .preset-btn.active {
+        background: rgba(255, 42, 84, 0.1);
+        border-color: var(--brand);
+        color: var(--brand);
+      }
+
+      .stage {
+        background: radial-gradient(circle, var(--line) 1px, transparent 1px);
+        background-size: 20px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .canvas-wrap {
+        width: 300px;
+        height: 300px;
+        position: relative;
+      }
+      .shape {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #ff2a54, #ff8e53);
+        transition: clip-path 0.2s;
+      }
+      .handle {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        background: #fff;
+        border: 2px solid var(--brand);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        cursor: grab;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        z-index: 10;
+      }
+      .handle:active {
+        cursor: grabbing;
+        transform: translate(-50%, -50%) scale(1.2);
+      }
+
+      .code-out {
+        background: #0d0d11;
+        padding: 24px;
+        border-radius: 8px;
+        font-family: var(--mono);
+        font-size: 13px;
+        line-height: 1.6;
+        color: #d1d5db;
+        word-break: break-all;
+      }
+      .code-out .prop {
+        color: #38bdf8;
+      }
+      .code-out .val {
+        color: #fdba74;
+      }
+      .b-copy {
+        width: 100%;
+        padding: 12px;
+        background: var(--brand);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        font-family: var(--font);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-top: auto;
+      }
+      .b-copy:hover {
+        background: #e01840;
+      }
+
+      /* Output values list */
+      .val-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .val-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--dim);
+        background: #1e1e24;
+        padding: 8px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="badge">#115 Desain</div>
+        <h1>Clip-Path Generator</h1>
+      </div>
+    </header>
+
+    <div class="main">
+      <div class="panel p-left">
+        <div class="p-title">Basic Shapes</div>
+        <div class="preset-grid" id="pGrid">
+          <!-- Built by JS -->
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="canvas-wrap" id="canvas">
+          <div class="shape" id="shape"></div>
+          <!-- Handles generic -->
+        </div>
+      </div>
+
+      <div class="panel p-right">
+        <div class="p-title">CSS Output</div>
+        <div class="code-out" id="codeOut"></div>
+
+        <div class="p-title" style="margin-top: 24px">Coordinates</div>
+        <div class="val-list" id="vList"></div>
+
+        <button class="b-copy" onclick="copyCSS()">
+          <i
+            data-lucide="copy"
+            style="
+              width: 16px;
+              height: 16px;
+              display: inline-block;
+              vertical-align: middle;
+              margin-right: 8px;
+            "
+          ></i>
+          Salin CSS
+        </button>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+      lucide.createIcons();
+
+      const presets = [
+        {
+          name: "Triangle",
+          pts: [
+            [50, 0],
+            [0, 100],
+            [100, 100],
+          ],
+        },
+        {
+          name: "Trapezoid",
+          pts: [
+            [20, 0],
+            [80, 0],
+            [100, 100],
+            [0, 100],
+          ],
+        },
+        {
+          name: "Parallelogram",
+          pts: [
+            [25, 0],
+            [100, 0],
+            [75, 100],
+            [0, 100],
+          ],
+        },
+        {
+          name: "Rhombus",
+          pts: [
+            [50, 0],
+            [100, 50],
+            [50, 100],
+            [0, 50],
+          ],
+        },
+        {
+          name: "Pentagon",
+          pts: [
+            [50, 0],
+            [100, 38],
+            [82, 100],
+            [18, 100],
+            [0, 38],
+          ],
+        },
+        {
+          name: "Hexagon",
+          pts: [
+            [50, 0],
+            [100, 25],
+            [100, 75],
+            [50, 100],
+            [0, 75],
+            [0, 25],
+          ],
+        },
+        {
+          name: "Heptagon",
+          pts: [
+            [50, 0],
+            [90, 20],
+            [100, 60],
+            [75, 100],
+            [25, 100],
+            [0, 60],
+            [10, 20],
+          ],
+        },
+        {
+          name: "Octagon",
+          pts: [
+            [30, 0],
+            [70, 0],
+            [100, 30],
+            [100, 70],
+            [70, 100],
+            [30, 100],
+            [0, 70],
+            [0, 30],
+          ],
+        },
+        {
+          name: "Star",
+          pts: [
+            [50, 0],
+            [61, 35],
+            [98, 35],
+            [68, 57],
+            [79, 91],
+            [50, 70],
+            [21, 91],
+            [32, 57],
+            [2, 35],
+            [39, 35],
+          ],
+        },
+        {
+          name: "Cross",
+          pts: [
+            [35, 0],
+            [65, 0],
+            [65, 35],
+            [100, 35],
+            [100, 65],
+            [65, 65],
+            [65, 100],
+            [35, 100],
+            [35, 65],
+            [0, 65],
+            [0, 35],
+            [35, 35],
+          ],
+        },
+        {
+          name: "Chevron",
+          pts: [
+            [75, 0],
+            [100, 50],
+            [75, 100],
+            [0, 100],
+            [25, 50],
+            [0, 0],
+          ],
+        },
+        {
+          name: "Message",
+          pts: [
+            [0, 0],
+            [100, 0],
+            [100, 75],
+            [75, 75],
+            [75, 100],
+            [50, 75],
+            [0, 75],
+          ],
+        },
+      ];
+
+      let curPts = [];
+      let actDrag = null;
+
+      const pGrid = document.getElementById("pGrid");
+      const canvas = document.getElementById("canvas");
+      const shape = document.getElementById("shape");
+      const codeOut = document.getElementById("codeOut");
+      const vList = document.getElementById("vList");
+
+      function init() {
+        pGrid.innerHTML = "";
+        presets.forEach((p, i) => {
+          pGrid.innerHTML += `<button class="preset-btn" id="pb-${i}" onclick="loadPreset(${i})">${p.name}</button>`;
+        });
+        loadPreset(0);
+      }
+
+      function loadPreset(idx) {
+        document
+          .querySelectorAll(".preset-btn")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById(`pb-${idx}`).classList.add("active");
+
+        // Clone array deep
+        curPts = presets[idx].pts.map((pt) => [...pt]);
+        renderHandles();
+        updateShape();
+      }
+
+      function renderHandles() {
+        // Clear old handles
+        canvas.querySelectorAll(".handle").forEach((e) => e.remove());
+
+        curPts.forEach((pt, i) => {
+          const h = document.createElement("div");
+          h.className = "handle";
+          h.style.left = `${pt[0]}%`;
+          h.style.top = `${pt[1]}%`;
+
+          h.addEventListener("mousedown", (e) => {
+            actDrag = { idx: i, el: h };
+          });
+
+          canvas.appendChild(h);
+        });
+      }
+
+      function updateShape() {
+        const polyStr = curPts
+          .map((p) => `${Math.round(p[0])}% ${Math.round(p[1])}%`)
+          .join(", ");
+        const val = `polygon(${polyStr})`;
+        shape.style.clipPath = val;
+
+        codeOut.innerHTML = `<span class="prop">clip-path</span>: <span class="val">${val}</span>;`;
+
+        vList.innerHTML = "";
+        curPts.forEach((p, i) => {
+          vList.innerHTML += `
+      <div class="val-item">
+        <span>Point ${i + 1}</span>
+        <span style="color:#fff">${Math.round(p[0])}%, ${Math.round(p[1])}%</span>
+      </div>
+    `;
+        });
+      }
+
+      // Drag logic
+      window.addEventListener("mousemove", (e) => {
+        if (!actDrag) return;
+        const rect = canvas.getBoundingClientRect();
+        let x = e.clientX - rect.left;
+        let y = e.clientY - rect.top;
+
+        // Convert to %
+        let px = Math.round((x / rect.width) * 100);
+        let py = Math.round((y / rect.height) * 100);
+
+        px = Math.max(0, Math.min(100, px));
+        py = Math.max(0, Math.min(100, py));
+
+        curPts[actDrag.idx] = [px, py];
+        actDrag.el.style.left = `${px}%`;
+        actDrag.el.style.top = `${py}%`;
+
+        // For performance, we can skip full shape update during drag, or do it live.
+        // Native clip path update is usually fast enough for 10-12 points.
+        updateShape();
+      });
+
+      window.addEventListener("mouseup", () => {
+        actDrag = null;
+      });
+
+      function copyCSS() {
+        const polyStr = curPts
+          .map((p) => `${Math.round(p[0])}% ${Math.round(p[1])}%`)
+          .join(", ");
+        navigator.clipboard.writeText(`clip-path: polygon(${polyStr});`);
+        alert("CSS tersalin!");
+      }
+
+      init();
+    </script>
+  </body>
+</html>
